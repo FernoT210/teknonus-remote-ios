@@ -1,0 +1,43 @@
+name: Build TeknoNus Remote IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+jobs:
+  build-ipa:
+    runs-on: macos-15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode Project
+        run: xcodegen generate
+
+      - name: Build iOS App
+        run: |
+          xcodebuild -project TeknoNusRemote.xcodeproj \
+            -scheme TeknoNusRemote \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Package IPA
+        run: |
+          mkdir -p Payload
+          cp -r build/Build/Products/Release-iphoneos/TeknoNusRemote.app Payload/
+          zip -r TeknoNusRemote.ipa Payload
+
+      - name: Upload TeknoNusRemote.ipa
+        uses: actions/upload-artifact@v4
+        with:
+          name: TeknoNusRemote-iOS-IPA
+          path: TeknoNusRemote.ipa
